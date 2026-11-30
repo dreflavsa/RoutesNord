@@ -1,0 +1,48 @@
+# Secrets et configurations privées
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+**/secrets/
+**/*credentials*
+**/*secret*
+
+# Node.js
+**/node_modules/
+**/npm-debug.log*
+**/yarn-error.log*
+
+# Flutter et Dart
+**/.dart_tool/
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+
+# IDE
+**/.idea/
+**/.vscode/
+**/*.iml
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Certificats et clés privées
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+**/ephemeral/
+
+# Anciennes copies de sauvegarde du code
+*.backup
+*.bak
+*.before_*
+
+# Copies de sauvegarde et archives temporaires
+*.backup*
+*.bak*
+*.before_*
+routesnord_icon_pack.zip
