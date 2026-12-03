@@ -75,7 +75,7 @@ class _ApiStatusCardState extends State<ApiStatusCard> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                   SizedBox(width: 12),
-                  Text('Vérification des services...'),
+                  Expanded(child: Text('Vérification des services...')),
                 ],
               );
             }
@@ -91,10 +91,16 @@ class _ApiStatusCardState extends State<ApiStatusCard> {
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
-                  IconButton(
-                    onPressed: retry,
-                    icon: const Icon(Icons.refresh),
-                    tooltip: 'Réessayer',
+                  SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: retry,
+                      icon: const Icon(Icons.refresh),
+                      tooltip: 'Réessayer',
+                    ),
                   ),
                 ],
               );

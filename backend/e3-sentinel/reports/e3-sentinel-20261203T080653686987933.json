@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-03T08:07:07.721Z",
+  "environment": {
+    "redisVersion": "7.0.15",
+    "primaryPort": 16379,
+    "replicaPort": 16380,
+    "sentinelPorts": [
+      26379,
+      26380,
+      26381
+    ],
+    "sentinelQuorum": 2,
+    "runtime": "/home/drefla_vsa/develop/routesnord/backend/e3-sentinel/.runtime"
+  },
+  "e3": "passed",
+  "sentinelDiscovery": {
+    "master": {
+      "host": "127.0.0.1",
+      "port": 16379
+    },
+    "sentinels": 3,
+    "quorum": 2,
+    "clientConnectMs": 130
+  },
+  "replication": {
+    "replicaValueVisible": true,
+    "waitReplicas": 1
+  },
+  "ttlVsInvalidation": {
+    "ttlSeconds": 2,
+    "observedTtlExpiryMs": 2030,
+    "explicitDeleteMs": 1
+  },
+  "failover": {
+    "promoted": {
+      "host": "127.0.0.1",
+      "port": 16380
+    },
+    "detectionMs": 3847,
+    "readDuringFailover": {
+      "succeeded": true,
+      "valuePreserved": true,
+      "error": null
+    },
+    "writeDuringFailover": {
+      "succeeded": true,
+      "value": "OK",
+      "elapsedMs": 4267
+    },
+    "clientWriteAfterFailoverMs": 1,
+    "sentinelClientWasReadyAtPromotion": true,
+    "reconnectWaitMs": 0,
+    "clientRecoveryUntilSuccessfulWriteMs": 1,
+    "acknowledgedValuePreserved": true
+  },
+  "sentinelUnavailable": {
+    "connectionFailed": true,
+    "observedMs": 6
+  },
+  "note": "The acknowledged write was replicated before failure; asynchronous replication does not guarantee that every unacknowledged write survives failover."
+}

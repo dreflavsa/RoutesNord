@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=RoutesNord
+Exec=/home/drefla_vsa/develop/routesnord/frontend/build/linux/x64/release/bundle/routesnord
+Icon=/home/drefla_vsa/develop/routesnord/frontend/linux/routesnord.png
+Terminal=false
+StartupWMClass=routesnord
+Categories=Education;

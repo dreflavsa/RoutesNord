@@ -4,6 +4,7 @@
 !.env.example
 **/.env
 **/.env.*
+!backend/.env.example
 **/secrets/
 **/*credentials*
 **/*secret*
@@ -12,6 +13,7 @@
 **/node_modules/
 **/npm-debug.log*
 **/yarn-error.log*
+backend/e3-sentinel/.runtime/
 
 # Flutter et Dart
 **/.dart_tool/

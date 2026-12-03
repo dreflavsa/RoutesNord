@@ -8,6 +8,7 @@ const cityRoutes = require("./routes/cityRoutes");
 const roadRoutes = require("./routes/roadRoutes");
 const routeRoutes = require("./routes/routeRoutes");
 const cacheRoutes = require("./routes/cacheRoutes");
+const analysisRoutes = require("./routes/analysisRoutes");
 
 const {
   driver,
@@ -30,6 +31,7 @@ app.use("/api/cities", cityRoutes);
 app.use("/api/roads", roadRoutes);
 app.use("/api/routes", routeRoutes);
 app.use("/api/cache", cacheRoutes);
+app.use("/api/analytics", analysisRoutes);
 
 // Accueil de l'API
 app.get("/api", (req, res) => {

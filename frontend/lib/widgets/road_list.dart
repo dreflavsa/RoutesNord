@@ -29,7 +29,7 @@ class _RoadListState extends State<RoadList> {
         }
 
         if (snapshot.hasError) {
-          return const Text('Impossible de charger les routes.');
+          return Text('Impossible de charger les routes : ${snapshot.error}');
         }
 
         final roads = snapshot.data ?? [];

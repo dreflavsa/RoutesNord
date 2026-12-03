@@ -1,388 +1,255 @@
 const { driver } = require("../config/neo4j");
+const { buildGraph, dijkstra, getRouteAlternatives, MODES } = require("./routeEngine");
 
 let graphCache = null;
 let graphLoading = null;
 
-// File de priorité minimale pour Dijkstra
-class MinHeap {
-  constructor() {
-    this.items = [];
-  }
-
-  push(item) {
-    this.items.push(item);
-    this.bubbleUp(this.items.length - 1);
-  }
-
-  pop() {
-    if (this.items.length === 0) return null;
-
-    const min = this.items[0];
-    const last = this.items.pop();
-
-    if (this.items.length > 0) {
-      this.items[0] = last;
-      this.bubbleDown(0);
-    }
-
-    return min;
-  }
-
-  bubbleUp(index) {
-    while (index > 0) {
-      const parent = Math.floor((index - 1) / 2);
-
-      if (this.items[parent].distance <= this.items[index].distance) {
-        break;
-      }
-
-      [this.items[parent], this.items[index]] = [
-        this.items[index],
-        this.items[parent],
-      ];
-
-      index = parent;
-    }
-  }
-
-  bubbleDown(index) {
-    const length = this.items.length;
-
-    while (true) {
-      let smallest = index;
-      const left = index * 2 + 1;
-      const right = index * 2 + 2;
-
-      if (
-        left < length &&
-        this.items[left].distance < this.items[smallest].distance
-      ) {
-        smallest = left;
-      }
-
-      if (
-        right < length &&
-        this.items[right].distance < this.items[smallest].distance
-      ) {
-        smallest = right;
-      }
-
-      if (smallest === index) break;
-
-      [this.items[index], this.items[smallest]] = [
-        this.items[smallest],
-        this.items[index],
-      ];
-
-      index = smallest;
-    }
-  }
-
-  get size() {
-    return this.items.length;
-  }
-}
-
-// Chargement du graphe depuis Neo4j
 async function loadGraph() {
   if (graphCache) return graphCache;
   if (graphLoading) return graphLoading;
-
   graphLoading = (async () => {
     const session = driver.session();
-
     try {
-      console.log("Chargement du réseau routier depuis Neo4j...");
-
       const result = await session.run(`
-                MATCH (a:Intersection)-[r:ROAD_SEGMENT]->(b:Intersection)
-                RETURN
-                    a.osmId AS from,
-                    b.osmId AS to,
-                    r.segmentId AS segmentId,
-                   r.distanceKm AS distanceKm,
-                    r.highway AS highway,
-                    r.name AS name,
-                    r.ref AS ref,
-                    r.access AS access,
-                    r.surface AS surface
-            `);
-
-      const adjacency = new Map();
-
-      for (const record of result.records) {
-        const from = record.get("from");
-        const to = record.get("to");
-        const distanceKm = record.get("distanceKm");
-
-        if (
-          typeof distanceKm !== "number" ||
-          !Number.isFinite(distanceKm) ||
-          distanceKm < 0
-        ) {
-          continue;
-        }
-
-        if (!adjacency.has(from)) {
-          adjacency.set(from, []);
-        }
-
-        adjacency.get(from).push({
-          to,
-          distanceKm,
-          segmentId: record.get("segmentId"),
-          highway: record.get("highway"),
-          name: record.get("name"),
-          ref: record.get("ref"),
-          access: record.get("access"),
-          surface: record.get("surface"),
-        });
-      }
-
-      graphCache = adjacency;
-
-      console.log(
-        `Réseau chargé : ${adjacency.size} intersections accessibles.`,
-      );
-
+        MATCH (a:Intersection)-[r:ROAD_SEGMENT]->(b:Intersection)
+        RETURN elementId(r) AS edgeId, r.segmentId AS segmentId,
+               a.osmId AS from, b.osmId AS to, r.distanceKm AS distanceKm,
+               r.highway AS highway, r.maxspeed AS maxspeed, r.name AS name,
+               r.ref AS ref, r.access AS access, r.surface AS surface,
+               coalesce(r.closed, false) AS closed
+      `);
+      graphCache = buildGraph(result.records.map((record) => ({
+        edgeId: record.get("edgeId"),
+        segmentId: record.get("segmentId"),
+        from: record.get("from"),
+        to: record.get("to"),
+        distanceKm: record.get("distanceKm"),
+        highway: record.get("highway"),
+        maxspeed: record.get("maxspeed"),
+        name: record.get("name"),
+        ref: record.get("ref"),
+        access: record.get("access"),
+        surface: record.get("surface"),
+        closed: record.get("closed"),
+      })));
+      console.log(`Réseau chargé : ${graphCache.size} intersections accessibles.`);
       return graphCache;
     } finally {
       await session.close();
     }
   })();
-
   try {
     return await graphLoading;
   } catch (error) {
     graphLoading = null;
     throw error;
+  } finally {
+    if (graphLoading) graphLoading = null;
   }
 }
 
-// Récupérer le point d'accès d'une ville
+function invalidateGraphCache() {
+  graphCache = null;
+  graphLoading = null;
+}
+
 async function getCityAccessPoint(cityName) {
   const session = driver.session();
-
   try {
-    const result = await session.run(
-      `
-            MATCH (c:City)-[:HAS_ACCESS_POINT]->(i:Intersection)
-            WHERE toLower(c.name) = toLower($cityName)
-            RETURN c.name AS city, i.osmId AS osmId
-            `,
-      { cityName },
-    );
-
-    if (result.records.length === 0) {
-      throw new Error(`Ville inconnue ou sans point d'accès : ${cityName}`);
-    }
-
-    return {
-      city: result.records[0].get("city"),
-      osmId: result.records[0].get("osmId"),
-    };
+    const result = await session.run(`
+      MATCH (c:City)-[access:HAS_ACCESS_POINT]->(i:Intersection)
+      WHERE toLower(c.name) = toLower($cityName) AND coalesce(access.active, true) = true
+      RETURN c.name AS city, i.osmId AS osmId
+    `, { cityName });
+    if (result.records.length === 0) throw new Error(`Ville inconnue ou sans point d'accès : ${cityName}`);
+    if (result.records.length !== 1) throw new Error(`La ville ${cityName} possède plusieurs points d'accès actifs.`);
+    return { city: result.records[0].get("city"), osmId: result.records[0].get("osmId") };
   } finally {
     await session.close();
   }
 }
-// Récupérer les coordonnées géographiques des intersections
+
+async function getCityAccessPoints() {
+  const session = driver.session();
+  try {
+    const result = await session.run(`
+      MATCH (c:City)-[access:HAS_ACCESS_POINT]->(i:Intersection)
+      WHERE coalesce(access.active, true) = true
+      RETURN c.name AS city, i.osmId AS osmId
+      ORDER BY city
+    `);
+    return result.records.map((record) => ({ city: record.get("city"), osmId: record.get("osmId") }));
+  } finally {
+    await session.close();
+  }
+}
+
 async function getIntersectionCoordinates(osmIds) {
   const session = driver.session();
-
   try {
-    const result = await session.run(
-      `
-      MATCH (i:Intersection)
-      WHERE i.osmId IN $osmIds
-      RETURN
-        i.osmId AS osmId,
-        i.latitude AS latitude,
-        i.longitude AS longitude
-      `,
-      { osmIds },
-    );
-
-    const coordinates = new Map();
-
-    for (const record of result.records) {
-      coordinates.set(record.get("osmId"), {
-        latitude: record.get("latitude"),
-        longitude: record.get("longitude"),
-      });
-    }
-
-    return osmIds.map((osmId) => ({
-      osmId,
-      ...coordinates.get(osmId),
-    }));
+    const result = await session.run(`
+      MATCH (i:Intersection) WHERE i.osmId IN $osmIds
+      RETURN i.osmId AS osmId, i.latitude AS latitude, i.longitude AS longitude
+    `, { osmIds });
+    const coordinates = new Map(result.records.map((record) => [
+      record.get("osmId"),
+      { osmId: record.get("osmId"), latitude: record.get("latitude"), longitude: record.get("longitude") },
+    ]));
+    return osmIds.map((osmId) => coordinates.get(osmId)).filter(Boolean);
   } finally {
     await session.close();
   }
 }
 
-// Coefficient de préférence selon le type de route
-function getRoadWeight(highway) {
-  const weights = {
-    motorway: 1.0,
-    motorway_link: 1.0,
-    trunk: 1.0,
-    trunk_link: 1.0,
-    primary: 1.05,
-    primary_link: 1.05,
-    secondary: 1.12,
-    secondary_link: 1.12,
-    tertiary: 1.25,
-    tertiary_link: 1.25,
-    unclassified: 1.35,
-    road: 1.5,
-    residential: 1.45,
-    living_street: 1.6,
-    service: 1.8,
-    track: 3.5,
-  };
-
-  return weights[highway] ?? 1.5;
-}
-
-// Algorithme de Dijkstra avec préférence pour les grands axes
-function dijkstra(graph, start, destination) {
-  const costs = new Map();
-  const actualDistances = new Map();
-  const previous = new Map();
-  const heap = new MinHeap();
-
-  costs.set(start, 0);
-  actualDistances.set(start, 0);
-
-  heap.push({ node: start, distance: 0 });
-
-  while (heap.size > 0) {
-    const current = heap.pop();
-
-    if (current.distance !== costs.get(current.node)) {
-      continue;
-    }
-
-    if (current.node === destination) {
-      break;
-    }
-
-    const neighbors = graph.get(current.node) || [];
-
-    for (const edge of neighbors) {
-      // Ignorer les routes explicitement privées ou interdites
-      if (["no", "private"].includes(String(edge.access ?? "").toLowerCase())) {
-        continue;
-      }
-      const roadWeight = getRoadWeight(edge.highway);
-
-      const surfaceWeights = {
-        asphalt: 1.0,
-        paved: 1.0,
-        concrete: 1.0,
-        compacted: 1.1,
-        gravel: 1.15,
-        ground: 1.25,
-        dirt: 1.3,
-        unpaved: 1.3,
-        sand: 1.5,
-        mud: 1.6,
-      };
-
-      const surfaceWeight =
-        surfaceWeights[String(edge.surface ?? "").toLowerCase()] ?? 1.0;
-      // Coût utilisé uniquement pour choisir le meilleur itinéraire
-      const newCost =
-        current.distance + edge.distanceKm * roadWeight * surfaceWeight;
-      const oldCost = costs.get(edge.to) ?? Infinity;
-
-      if (newCost < oldCost) {
-        costs.set(edge.to, newCost);
-
-        // Distance physique réelle, sans pénalité
-        actualDistances.set(
-          edge.to,
-          actualDistances.get(current.node) + edge.distanceKm,
-        );
-
-        previous.set(edge.to, {
-          from: current.node,
-          edge,
-        });
-
-        heap.push({
-          node: edge.to,
-          distance: newCost,
-        });
-      }
-    }
-  }
-
-  if (!costs.has(destination)) {
-    return null;
-  }
-
-  const path = [];
-  let currentNode = destination;
-
-  while (currentNode !== start) {
-    const step = previous.get(currentNode);
-
-    if (!step) return null;
-
-    path.push(step.edge);
-    currentNode = step.from;
-  }
-
-  path.reverse();
-
+async function presentRoute(route, from, to, mode) {
+  if (!route) return null;
+  const coordinates = await getIntersectionCoordinates(route.intersections);
   return {
-    distanceKm: actualDistances.get(destination),
-    segmentCount: path.length,
-    segments: path,
-    intersections: [start, ...path.map((segment) => segment.to)],
-  };
-}
-
-// Fonction principale appelée par l'API
-async function calculateRoute(fromName, toName) {
-  const [start, destination] = await Promise.all([
-    getCityAccessPoint(fromName),
-    getCityAccessPoint(toName),
-  ]);
-
-  if (start.osmId === destination.osmId) {
-    return {
-      from: start.city,
-      to: destination.city,
-      distanceKm: 0,
-      segmentCount: 0,
-      segments: [],
-      intersections: [start.osmId],
-    };
-  }
-
-  const graph = await loadGraph();
-
-  const result = dijkstra(graph, start.osmId, destination.osmId);
-
-  if (!result) {
-    return null;
-  }
-
-  const coordinates = await getIntersectionCoordinates(result.intersections);
-
-  return {
-    from: start.city,
-    to: destination.city,
-    distanceKm: Number(result.distanceKm.toFixed(3)),
-    segmentCount: result.segmentCount,
-    segments: result.segments,
-    intersections: result.intersections,
+    from, to, mode,
+    distanceKm: Number(route.distanceKm.toFixed(3)),
+    durationMinutes: Number(route.durationMinutes.toFixed(1)),
+    segmentCount: route.segments.length,
+    segments: route.segments,
+    intersections: route.intersections,
     coordinates,
   };
 }
 
+async function calculateRoute(fromName, toName, mode = "preferred") {
+  if (!MODES.has(mode)) throw new Error(`Mode invalide. Valeurs autorisées : ${[...MODES].join(", ")}.`);
+  const [start, destination, graph] = await Promise.all([
+    getCityAccessPoint(fromName),
+    getCityAccessPoint(toName),
+    loadGraph(),
+  ]);
+  return presentRoute(dijkstra(graph, start.osmId, destination.osmId, { mode }), start.city, destination.city, mode);
+}
+
+async function calculateAlternativeRoutes(fromName, toName, { mode = "fastest", limit = 3 } = {}) {
+  if (!MODES.has(mode)) throw new Error(`Mode invalide. Valeurs autorisées : ${[...MODES].join(", ")}.`);
+  const [start, destination, graph] = await Promise.all([
+    getCityAccessPoint(fromName),
+    getCityAccessPoint(toName),
+    loadGraph(),
+  ]);
+  const routes = getRouteAlternatives(graph, start.osmId, destination.osmId, { mode, limit });
+  return Promise.all(routes.map((route) => presentRoute(route, start.city, destination.city, mode)));
+}
+
+async function getAccessibleCities(fromName, maxDurationMinutes = 180) {
+  if (!Number.isFinite(maxDurationMinutes) || maxDurationMinutes <= 0 || maxDurationMinutes > 180) {
+    throw new Error("La durée maximale doit être supérieure à zéro et inférieure ou égale à 180 minutes.");
+  }
+  const [start, cities, graph] = await Promise.all([
+    getCityAccessPoint(fromName),
+    getCityAccessPoints(),
+    loadGraph(),
+  ]);
+  const reachable = [];
+  for (const city of cities) {
+    if (city.osmId === start.osmId) continue;
+    const route = dijkstra(graph, start.osmId, city.osmId, { mode: "fastest" });
+    if (route && route.durationMinutes <= maxDurationMinutes) {
+      reachable.push({
+        city: city.city,
+        distanceKm: Number(route.distanceKm.toFixed(3)),
+        durationMinutes: Number(route.durationMinutes.toFixed(1)),
+      });
+    }
+  }
+  return reachable.sort((a, b) => a.durationMinutes - b.durationMinutes || a.city.localeCompare(b.city));
+}
+
+function findUndirectedBridgeEdges(graph) {
+  const adjacency = buildUndirectedAdjacency(graph);
+  const discovery = new Map();
+  const low = new Map();
+  const bridges = new Set();
+  let time = 0;
+  const parents = new Map();
+  for (const root of adjacency.keys()) {
+    if (discovery.has(root)) continue;
+    discovery.set(root, ++time);
+    low.set(root, time);
+    parents.set(root, null);
+    const stack = [{ node: root, nextNeighbor: 0 }];
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1];
+      const neighbors = adjacency.get(frame.node) || [];
+      if (frame.nextNeighbor < neighbors.length) {
+        const neighbor = neighbors[frame.nextNeighbor++];
+        if (neighbor === parents.get(frame.node)) continue;
+        if (!discovery.has(neighbor)) {
+          parents.set(neighbor, frame.node);
+          discovery.set(neighbor, ++time);
+          low.set(neighbor, time);
+          stack.push({ node: neighbor, nextNeighbor: 0 });
+        } else {
+          low.set(frame.node, Math.min(low.get(frame.node), discovery.get(neighbor)));
+        }
+        continue;
+      }
+
+      stack.pop();
+      const parent = parents.get(frame.node);
+      if (parent !== null) {
+        low.set(parent, Math.min(low.get(parent), low.get(frame.node)));
+        if (low.get(frame.node) > discovery.get(parent)) {
+          bridges.add([parent, frame.node].sort((a, b) => String(a).localeCompare(String(b))).join("\u0000"));
+        }
+      }
+    }
+  }
+  return bridges;
+}
+
+function buildUndirectedAdjacency(graph) {
+  const adjacency = new Map();
+  const pairs = new Set();
+  for (const [from, edges] of graph) {
+    if (!adjacency.has(from)) adjacency.set(from, []);
+    for (const edge of edges) {
+      if (!adjacency.has(edge.to)) adjacency.set(edge.to, []);
+      const pair = [from, edge.to].sort((a, b) => String(a).localeCompare(String(b))).join("\u0000");
+      if (pairs.has(pair)) continue;
+      pairs.add(pair);
+      adjacency.get(from).push(edge.to);
+      adjacency.get(edge.to).push(from);
+    }
+  }
+  return adjacency;
+}
+
+function hasDirectedPath(graph, start, destination, excludedSegmentIds) {
+  const visited = new Set([start]);
+  const queue = [start];
+  for (let head = 0; head < queue.length; head++) {
+    for (const edge of graph.get(queue[head]) || []) {
+      const segmentId = String(edge.segmentId ?? edge.edgeId);
+      if (excludedSegmentIds.has(segmentId)) continue;
+      if (edge.to === destination) return true;
+      if (!visited.has(edge.to)) {
+        visited.add(edge.to);
+        queue.push(edge.to);
+      }
+    }
+  }
+  return start === destination;
+}
+
+async function getCriticalSegments() {
+  const analysis = await require("./analysisService").getCriticalAnalysis();
+  return analysis.criticalSegments.results;
+}
+
 module.exports = {
+  loadGraph,
   calculateRoute,
+  calculateAlternativeRoutes,
+  getAccessibleCities,
+  getCriticalSegments,
+  getCityAccessPoint,
+  getCityAccessPoints,
+  invalidateGraphCache,
+  findUndirectedBridgeEdges,
 };

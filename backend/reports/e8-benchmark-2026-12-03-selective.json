@@ -1,0 +1,1623 @@
+{
+  "formatVersion": 1,
+  "task": "RoutesNord E8 synthetic isolated index benchmark",
+  "startedAt": "2026-12-03T07:53:24.993Z",
+  "completedAt": "2026-12-03T07:54:48.071Z",
+  "isolation": {
+    "database": "routesnord-e8-local",
+    "uri": "bolt://127.0.0.1:17687",
+    "requirement": "Loopback only; empty DB; no application constraints or Intersection/City indexes before fixture.",
+    "runId": "e57a8277-b261-452d-9326-59ae606e2285"
+  },
+  "dataset": {
+    "source": "RoutesNord synthetic generator",
+    "seed": "e8-benchmark-2026",
+    "counts": {
+      "intersections": 5000,
+      "roadSegments": 10000,
+      "cities": 500,
+      "directedRelationshipsAfterImport": 19222
+    },
+    "importedFixtureCounts": {
+      "nodes": [
+        {
+          "labels": [
+            "City"
+          ],
+          "count": 500
+        },
+        {
+          "labels": [
+            "Intersection"
+          ],
+          "count": 5000
+        }
+      ],
+      "directedRoadRelationships": 19222
+    }
+  },
+  "protocol": {
+    "repetitions": 21,
+    "warmups": 3,
+    "dataUnchangedBetweenPhases": true,
+    "resultEqualityVerified": true,
+    "note": "Before phase is measured before target index creation; phase timings include Bolt round-trip and result materialization, exclude fixture preparation and index creation. Warmups reduce first-run effects but shared page cache can favor the second phase."
+  },
+  "queryJustification": [
+    {
+      "key": "intersectionCoordinates",
+      "title": "Coordonnées d'intersections par osmId",
+      "reason": "Reproduit la recherche IN utilisée par getIntersectionCoordinates; osmId est la clé d'accès aux intersections et a déjà une contrainte unique dans le schéma RoutesNord réel.",
+      "index": "routesnord_e8_intersection_osmid_idx"
+    },
+    {
+      "key": "cityAccessPoints",
+      "title": "Points d'accès des villes par nom",
+      "reason": "Reproduit la recherche de villes par nom utilisée par assignCityAccessPoints; City.name n'a pas d'index dédié dans le schéma observé.",
+      "index": "routesnord_e8_city_name_idx"
+    }
+  ],
+  "indexCreationMs": {
+    "routesnord_e8_intersection_osmid_idx": 349.149176,
+    "routesnord_e8_city_name_idx": 322.303087
+  },
+  "fixturePreparationMs": 80923.693443,
+  "comparison": {
+    "intersectionCoordinates": {
+      "before": {
+        "repetitions": 21,
+        "meanMs": 14.588783809523813,
+        "medianMs": 12.65314,
+        "samplesMs": [
+          10.015838,
+          9.010265,
+          12.459776,
+          12.65314,
+          9.374641,
+          9.91293,
+          15.425171,
+          24.846651,
+          29.752261,
+          20.045483,
+          22.124942,
+          15.272396,
+          15.399574,
+          17.488852,
+          11.018602,
+          9.490767,
+          11.291799,
+          17.656924,
+          13.447515,
+          10.645714,
+          9.031219
+        ]
+      },
+      "after": {
+        "repetitions": 21,
+        "meanMs": 10.989286190476191,
+        "medianMs": 10.875805,
+        "samplesMs": [
+          7.894254,
+          7.799277,
+          11.095878,
+          15.017599,
+          11.1096,
+          10.927121,
+          10.875805,
+          16.510129,
+          11.043848,
+          12.116872,
+          10.167528,
+          9.27263,
+          7.983628,
+          8.704178,
+          7.959933,
+          8.450086,
+          15.364348,
+          16.933699,
+          10.882476,
+          10.242306,
+          10.423815
+        ]
+      },
+      "gainPercentMean": 24.673047911627883,
+      "gainPercentMedian": 14.046592387344175,
+      "identicalResults": true,
+      "result": {
+        "rowCount": 500,
+        "sha256": "30ecc44a44b715fd049f25a92fbcd3d6c06ba6bd35a8bd1bd407c4345405c661"
+      }
+    },
+    "cityAccessPoints": {
+      "before": {
+        "repetitions": 21,
+        "meanMs": 4.043378428571428,
+        "medianMs": 3.792199,
+        "samplesMs": [
+          3.457727,
+          3.822316,
+          3.46611,
+          3.415942,
+          3.421655,
+          3.792199,
+          3.937352,
+          10.696816,
+          3.39581,
+          3.902406,
+          3.939525,
+          3.875095,
+          3.873056,
+          3.292093,
+          3.027235,
+          2.949559,
+          3.918108,
+          3.577443,
+          4.031003,
+          3.64938,
+          5.470117
+        ]
+      },
+      "after": {
+        "repetitions": 21,
+        "meanMs": 3.52698019047619,
+        "medianMs": 3.202516,
+        "samplesMs": [
+          3.391452,
+          3.389278,
+          3.243272,
+          3.468823,
+          2.771416,
+          2.765332,
+          3.202516,
+          10.484195,
+          3.610745,
+          3.566314,
+          3.346943,
+          3.355173,
+          2.741628,
+          3.023245,
+          2.926879,
+          3.051694,
+          4.48821,
+          3.102381,
+          2.579349,
+          2.73379,
+          2.823949
+        ]
+      },
+      "gainPercentMean": 12.771454545195448,
+      "gainPercentMedian": 15.54989598383418,
+      "identicalResults": true,
+      "result": {
+        "rowCount": 3,
+        "sha256": "4a107b5e40c901976f63b5609dd8aed2e6dce7d76d2e013b9bbb88c3f9af9c9c"
+      }
+    }
+  },
+  "before": {
+    "intersectionCoordinates": {
+      "title": "Coordonnées d'intersections par osmId",
+      "query": "MATCH (i:Intersection)\n      WHERE i.osmId IN $osmIds\n      RETURN i.osmId AS osmId, i.latitude AS latitude, i.longitude AS longitude\n      ORDER BY osmId",
+      "index": "routesnord_e8_intersection_osmid_idx",
+      "reason": "Reproduit la recherche IN utilisée par getIntersectionCoordinates; osmId est la clé d'accès aux intersections et a déjà une contrainte unique dans le schéma RoutesNord réel.",
+      "result": {
+        "rowCount": 500,
+        "sha256": "30ecc44a44b715fd049f25a92fbcd3d6c06ba6bd35a8bd1bd407c4345405c661"
+      },
+      "timing": {
+        "repetitions": 21,
+        "meanMs": 14.588783809523813,
+        "medianMs": 12.65314,
+        "samplesMs": [
+          10.015838,
+          9.010265,
+          12.459776,
+          12.65314,
+          9.374641,
+          9.91293,
+          15.425171,
+          24.846651,
+          29.752261,
+          20.045483,
+          22.124942,
+          15.272396,
+          15.399574,
+          17.488852,
+          11.018602,
+          9.490767,
+          11.291799,
+          17.656924,
+          13.447515,
+          10.645714,
+          9.031219
+        ]
+      },
+      "plans": {
+        "explain": {
+          "operatorType": "ProduceResults@routesnord-e8-local",
+          "identifiers": [
+            "i",
+            "osmId",
+            "latitude",
+            "longitude"
+          ],
+          "arguments": {
+            "Order": "osmId ASC",
+            "planner-impl": "IDP",
+            "Details": "osmId, latitude, longitude",
+            "planner-version": "2026.10.2",
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2026.10.2\n\n+------------------+----+----------------------------------------------------------------+----------------+------------+\n| Operator         | Id | Details                                                        | Estimated Rows | Ordered by |\n+------------------+----+----------------------------------------------------------------+----------------+------------+\n| +ProduceResults  |  0 | osmId, latitude, longitude                                     |           2500 |            |\n| |                +----+----------------------------------------------------------------+----------------+            |\n| +Projection      |  1 | cache[i.latitude] AS latitude, cache[i.longitude] AS longitude |           2500 |            |\n| |                +----+----------------------------------------------------------------+----------------+            |\n| +CacheProperties |  2 | cache[i.latitude], cache[i.longitude]                          |           2500 |            |\n| |                +----+----------------------------------------------------------------+----------------+            |\n| +Sort            |  3 | osmId ASC                                                      |           2500 | osmId ASC  |\n| |                +----+----------------------------------------------------------------+----------------+------------+\n| +Projection      |  4 | cache[i.osmId] AS osmId                                        |           2500 |            |\n| |                +----+----------------------------------------------------------------+----------------+------------+\n| +Filter          |  5 | cache[i.osmId] IN $osmIds                                      |           2500 |            |\n| |                +----+----------------------------------------------------------------+----------------+------------+\n| +NodeByLabelScan |  6 | i:Intersection                                                 |           5000 |            |\n+------------------+----+----------------------------------------------------------------+----------------+------------+\n\nTotal database accesses: ?\n",
+            "runtime-version": "2026.10.2",
+            "runtime": "SLOTTED",
+            "Id": "0",
+            "runtime-impl": "SLOTTED",
+            "EstimatedRows": 2499.9999999999986,
+            "planner": "COST",
+            "version": "5"
+          },
+          "children": [
+            {
+              "operatorType": "Projection@routesnord-e8-local",
+              "identifiers": [
+                "i",
+                "osmId",
+                "latitude",
+                "longitude"
+              ],
+              "arguments": {
+                "Order": "osmId ASC",
+                "Details": "cache[i.latitude] AS latitude, cache[i.longitude] AS longitude",
+                "Id": "1",
+                "EstimatedRows": 2499.9999999999986
+              },
+              "children": [
+                {
+                  "operatorType": "CacheProperties@routesnord-e8-local",
+                  "identifiers": [
+                    "i",
+                    "osmId"
+                  ],
+                  "arguments": {
+                    "Order": "osmId ASC",
+                    "Details": "cache[i.latitude], cache[i.longitude]",
+                    "Id": "2",
+                    "EstimatedRows": 2499.9999999999986
+                  },
+                  "children": [
+                    {
+                      "operatorType": "Sort@routesnord-e8-local",
+                      "identifiers": [
+                        "i",
+                        "osmId"
+                      ],
+                      "arguments": {
+                        "Order": "osmId ASC",
+                        "Details": "osmId ASC",
+                        "Id": "3",
+                        "EstimatedRows": 2499.9999999999986
+                      },
+                      "children": [
+                        {
+                          "operatorType": "Projection@routesnord-e8-local",
+                          "identifiers": [
+                            "i",
+                            "osmId"
+                          ],
+                          "arguments": {
+                            "EstimatedRows": 2499.9999999999986,
+                            "Details": "cache[i.osmId] AS osmId",
+                            "Id": "4"
+                          },
+                          "children": [
+                            {
+                              "operatorType": "Filter@routesnord-e8-local",
+                              "identifiers": [
+                                "i"
+                              ],
+                              "arguments": {
+                                "EstimatedRows": 2499.9999999999986,
+                                "Details": "cache[i.osmId] IN $osmIds",
+                                "Id": "5"
+                              },
+                              "children": [
+                                {
+                                  "operatorType": "NodeByLabelScan@routesnord-e8-local",
+                                  "identifiers": [
+                                    "i"
+                                  ],
+                                  "arguments": {
+                                    "EstimatedRows": 5000,
+                                    "Details": "i:Intersection",
+                                    "Id": "6"
+                                  },
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "profile": {
+          "operatorType": "ProduceResults@routesnord-e8-local",
+          "identifiers": [
+            "i",
+            "osmId",
+            "latitude",
+            "longitude"
+          ],
+          "arguments": {
+            "Order": "osmId ASC",
+            "GlobalMemory": "150656",
+            "planner-impl": "IDP",
+            "Memory": "0",
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2026.10.2\n\n+------------------+----+----------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| Operator         | Id | Details                                                        | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by |\n+------------------+----+----------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +ProduceResults  |  0 | osmId, latitude, longitude                                     |           2500 |  500 |       0 |              0 |                    0/0 |            |\n| |                +----+----------------------------------------------------------------+----------------+------+---------+----------------+------------------------+            |\n| +Projection      |  1 | cache[i.latitude] AS latitude, cache[i.longitude] AS longitude |           2500 |  500 |       0 |                |                    0/0 |            |\n| |                +----+----------------------------------------------------------------+----------------+------+---------+----------------+------------------------+            |\n| +CacheProperties |  2 | cache[i.latitude], cache[i.longitude]                          |           2500 |  500 |    1000 |                |                    0/0 |            |\n| |                +----+----------------------------------------------------------------+----------------+------+---------+----------------+------------------------+            |\n| +Sort            |  3 | osmId ASC                                                      |           2500 |  500 |       0 |         142360 |                    0/0 | osmId ASC  |\n| |                +----+----------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +Projection      |  4 | cache[i.osmId] AS osmId                                        |           2500 |  500 |       0 |                |                    0/0 |            |\n| |                +----+----------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +Filter          |  5 | cache[i.osmId] IN $osmIds                                      |           2500 |  500 |    5000 |           8264 |                    0/0 |            |\n| |                +----+----------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +NodeByLabelScan |  6 | i:Intersection                                                 |           5000 | 5000 |    5001 |                |                    0/0 |            |\n+------------------+----+----------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n\nTotal database accesses: 11001, total allocated memory: 150656\n",
+            "runtime": "SLOTTED",
+            "runtime-impl": "SLOTTED",
+            "version": "5",
+            "DbHits": "0",
+            "Details": "osmId, latitude, longitude",
+            "planner-version": "2026.10.2",
+            "runtime-version": "2026.10.2",
+            "Id": "0",
+            "EstimatedRows": 2499.9999999999986,
+            "planner": "COST",
+            "PageCacheMisses": "0",
+            "Rows": "500",
+            "PageCacheHits": "0"
+          },
+          "dbHits": 0,
+          "rows": 500,
+          "pageCacheMisses": 0,
+          "pageCacheHits": 0,
+          "pageCacheHitRatio": 0,
+          "time": 0,
+          "children": [
+            {
+              "operatorType": "Projection@routesnord-e8-local",
+              "identifiers": [
+                "i",
+                "osmId",
+                "latitude",
+                "longitude"
+              ],
+              "arguments": {
+                "Order": "osmId ASC",
+                "Details": "cache[i.latitude] AS latitude, cache[i.longitude] AS longitude",
+                "Id": "1",
+                "PageCacheMisses": "0",
+                "EstimatedRows": 2499.9999999999986,
+                "DbHits": "0",
+                "Rows": "500",
+                "PageCacheHits": "0"
+              },
+              "dbHits": 0,
+              "rows": 500,
+              "pageCacheMisses": 0,
+              "pageCacheHits": 0,
+              "pageCacheHitRatio": 0,
+              "time": 0,
+              "children": [
+                {
+                  "operatorType": "CacheProperties@routesnord-e8-local",
+                  "identifiers": [
+                    "i",
+                    "osmId"
+                  ],
+                  "arguments": {
+                    "Order": "osmId ASC",
+                    "Details": "cache[i.latitude], cache[i.longitude]",
+                    "Id": "2",
+                    "PageCacheMisses": "0",
+                    "EstimatedRows": 2499.9999999999986,
+                    "DbHits": "1000",
+                    "Rows": "500",
+                    "PageCacheHits": "0"
+                  },
+                  "dbHits": 1000,
+                  "rows": 500,
+                  "pageCacheMisses": 0,
+                  "pageCacheHits": 0,
+                  "pageCacheHitRatio": 0,
+                  "time": 0,
+                  "children": [
+                    {
+                      "operatorType": "Sort@routesnord-e8-local",
+                      "identifiers": [
+                        "i",
+                        "osmId"
+                      ],
+                      "arguments": {
+                        "Order": "osmId ASC",
+                        "Details": "osmId ASC",
+                        "Memory": "142360",
+                        "Id": "3",
+                        "EstimatedRows": 2499.9999999999986,
+                        "PageCacheMisses": "0",
+                        "DbHits": "0",
+                        "Rows": "500",
+                        "PageCacheHits": "0"
+                      },
+                      "dbHits": 0,
+                      "rows": 500,
+                      "pageCacheMisses": 0,
+                      "pageCacheHits": 0,
+                      "pageCacheHitRatio": 0,
+                      "time": 0,
+                      "children": [
+                        {
+                          "operatorType": "Projection@routesnord-e8-local",
+                          "identifiers": [
+                            "i",
+                            "osmId"
+                          ],
+                          "arguments": {
+                            "Details": "cache[i.osmId] AS osmId",
+                            "Id": "4",
+                            "PageCacheMisses": "0",
+                            "EstimatedRows": 2499.9999999999986,
+                            "DbHits": "0",
+                            "Rows": "500",
+                            "PageCacheHits": "0"
+                          },
+                          "dbHits": 0,
+                          "rows": 500,
+                          "pageCacheMisses": 0,
+                          "pageCacheHits": 0,
+                          "pageCacheHitRatio": 0,
+                          "time": 0,
+                          "children": [
+                            {
+                              "operatorType": "Filter@routesnord-e8-local",
+                              "identifiers": [
+                                "i"
+                              ],
+                              "arguments": {
+                                "Details": "cache[i.osmId] IN $osmIds",
+                                "Memory": "8264",
+                                "Id": "5",
+                                "EstimatedRows": 2499.9999999999986,
+                                "PageCacheMisses": "0",
+                                "DbHits": "5000",
+                                "Rows": "500",
+                                "PageCacheHits": "0"
+                              },
+                              "dbHits": 5000,
+                              "rows": 500,
+                              "pageCacheMisses": 0,
+                              "pageCacheHits": 0,
+                              "pageCacheHitRatio": 0,
+                              "time": 0,
+                              "children": [
+                                {
+                                  "operatorType": "NodeByLabelScan@routesnord-e8-local",
+                                  "identifiers": [
+                                    "i"
+                                  ],
+                                  "arguments": {
+                                    "Details": "i:Intersection",
+                                    "Id": "6",
+                                    "PageCacheMisses": "0",
+                                    "EstimatedRows": 5000,
+                                    "DbHits": "5001",
+                                    "Rows": "5000",
+                                    "PageCacheHits": "0"
+                                  },
+                                  "dbHits": 5001,
+                                  "rows": 5000,
+                                  "pageCacheMisses": 0,
+                                  "pageCacheHits": 0,
+                                  "pageCacheHitRatio": 0,
+                                  "time": 0,
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "profileOperators": [
+          {
+            "operatorType": "ProduceResults@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Projection@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "CacheProperties@routesnord-e8-local",
+            "dbHits": 1000,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Sort@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Projection@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Filter@routesnord-e8-local",
+            "dbHits": 5000,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "NodeByLabelScan@routesnord-e8-local",
+            "dbHits": 5001,
+            "rows": 5000,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          }
+        ],
+        "result": {
+          "rowCount": 500,
+          "sha256": "30ecc44a44b715fd049f25a92fbcd3d6c06ba6bd35a8bd1bd407c4345405c661"
+        }
+      }
+    },
+    "cityAccessPoints": {
+      "title": "Points d'accès des villes par nom",
+      "query": "MATCH (c:City)-[access:HAS_ACCESS_POINT]->(i:Intersection)\n      WHERE c.name IN $names AND coalesce(access.active, true) = true\n      RETURN c.name AS city, i.osmId AS osmId\n      ORDER BY city",
+      "index": "routesnord_e8_city_name_idx",
+      "reason": "Reproduit la recherche de villes par nom utilisée par assignCityAccessPoints; City.name n'a pas d'index dédié dans le schéma observé.",
+      "result": {
+        "rowCount": 3,
+        "sha256": "4a107b5e40c901976f63b5609dd8aed2e6dce7d76d2e013b9bbb88c3f9af9c9c"
+      },
+      "timing": {
+        "repetitions": 21,
+        "meanMs": 4.043378428571428,
+        "medianMs": 3.792199,
+        "samplesMs": [
+          3.457727,
+          3.822316,
+          3.46611,
+          3.415942,
+          3.421655,
+          3.792199,
+          3.937352,
+          10.696816,
+          3.39581,
+          3.902406,
+          3.939525,
+          3.875095,
+          3.873056,
+          3.292093,
+          3.027235,
+          2.949559,
+          3.918108,
+          3.577443,
+          4.031003,
+          3.64938,
+          5.470117
+        ]
+      },
+      "plans": {
+        "explain": {
+          "operatorType": "ProduceResults@routesnord-e8-local",
+          "identifiers": [
+            "city",
+            "i",
+            "c",
+            "osmId",
+            "access"
+          ],
+          "arguments": {
+            "Order": "city ASC",
+            "planner-impl": "IDP",
+            "Details": "city, osmId",
+            "planner-version": "2026.10.2",
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2026.10.2\n\n+------------------+----+---------------------------------------------------------+----------------+------------+\n| Operator         | Id | Details                                                 | Estimated Rows | Ordered by |\n+------------------+----+---------------------------------------------------------+----------------+------------+\n| +ProduceResults  |  0 | city, osmId                                             |            122 |            |\n| |                +----+---------------------------------------------------------+----------------+            |\n| +Projection      |  1 | i.osmId AS osmId                                        |            122 |            |\n| |                +----+---------------------------------------------------------+----------------+            |\n| +Sort            |  2 | city ASC                                                |            122 | city ASC   |\n| |                +----+---------------------------------------------------------+----------------+------------+\n| +Projection      |  3 | cache[c.name] AS city                                   |            122 |            |\n| |                +----+---------------------------------------------------------+----------------+------------+\n| +Filter          |  4 | coalesce(access.active, true) = true AND i:Intersection |            122 |            |\n| |                +----+---------------------------------------------------------+----------------+------------+\n| +Expand(All)     |  5 | (c)-[access:HAS_ACCESS_POINT]->(i)                      |            163 |            |\n| |                +----+---------------------------------------------------------+----------------+------------+\n| +Filter          |  6 | cache[c.name] IN $names                                 |            163 |            |\n| |                +----+---------------------------------------------------------+----------------+------------+\n| +NodeByLabelScan |  7 | c:City                                                  |            500 |            |\n+------------------+----+---------------------------------------------------------+----------------+------------+\n\nTotal database accesses: ?\n",
+            "runtime-version": "2026.10.2",
+            "runtime": "SLOTTED",
+            "Id": "0",
+            "runtime-impl": "SLOTTED",
+            "EstimatedRows": 122.12279248124999,
+            "planner": "COST",
+            "version": "5"
+          },
+          "children": [
+            {
+              "operatorType": "Projection@routesnord-e8-local",
+              "identifiers": [
+                "city",
+                "i",
+                "c",
+                "osmId",
+                "access"
+              ],
+              "arguments": {
+                "Order": "city ASC",
+                "Details": "i.osmId AS osmId",
+                "Id": "1",
+                "EstimatedRows": 122.12279248124999
+              },
+              "children": [
+                {
+                  "operatorType": "Sort@routesnord-e8-local",
+                  "identifiers": [
+                    "c",
+                    "access",
+                    "i",
+                    "city"
+                  ],
+                  "arguments": {
+                    "Order": "city ASC",
+                    "Details": "city ASC",
+                    "Id": "2",
+                    "EstimatedRows": 122.12279248124999
+                  },
+                  "children": [
+                    {
+                      "operatorType": "Projection@routesnord-e8-local",
+                      "identifiers": [
+                        "c",
+                        "access",
+                        "i",
+                        "city"
+                      ],
+                      "arguments": {
+                        "EstimatedRows": 122.12279248124999,
+                        "Details": "cache[c.name] AS city",
+                        "Id": "3"
+                      },
+                      "children": [
+                        {
+                          "operatorType": "Filter@routesnord-e8-local",
+                          "identifiers": [
+                            "c",
+                            "access",
+                            "i"
+                          ],
+                          "arguments": {
+                            "EstimatedRows": 122.12279248124999,
+                            "Details": "coalesce(access.active, true) = true AND i:Intersection",
+                            "Id": "4"
+                          },
+                          "children": [
+                            {
+                              "operatorType": "Expand(All)@routesnord-e8-local",
+                              "identifiers": [
+                                "c",
+                                "access",
+                                "i"
+                              ],
+                              "arguments": {
+                                "EstimatedRows": 162.830389975,
+                                "Details": "(c)-[access:HAS_ACCESS_POINT]->(i)",
+                                "Id": "5"
+                              },
+                              "children": [
+                                {
+                                  "operatorType": "Filter@routesnord-e8-local",
+                                  "identifiers": [
+                                    "c"
+                                  ],
+                                  "arguments": {
+                                    "EstimatedRows": 162.830389975,
+                                    "Details": "cache[c.name] IN $names",
+                                    "Id": "6"
+                                  },
+                                  "children": [
+                                    {
+                                      "operatorType": "NodeByLabelScan@routesnord-e8-local",
+                                      "identifiers": [
+                                        "c"
+                                      ],
+                                      "arguments": {
+                                        "EstimatedRows": 500,
+                                        "Details": "c:City",
+                                        "Id": "7"
+                                      },
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "profile": {
+          "operatorType": "ProduceResults@routesnord-e8-local",
+          "identifiers": [
+            "city",
+            "i",
+            "c",
+            "osmId",
+            "access"
+          ],
+          "arguments": {
+            "Order": "city ASC",
+            "GlobalMemory": "1880",
+            "planner-impl": "IDP",
+            "Memory": "0",
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2026.10.2\n\n+------------------+----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| Operator         | Id | Details                                                 | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by |\n+------------------+----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +ProduceResults  |  0 | city, osmId                                             |            122 |    3 |       0 |              0 |                    0/0 |            |\n| |                +----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+            |\n| +Projection      |  1 | i.osmId AS osmId                                        |            122 |    3 |       3 |                |                    0/0 |            |\n| |                +----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+            |\n| +Sort            |  2 | city ASC                                                |            122 |    3 |       0 |           1800 |                    0/0 | city ASC   |\n| |                +----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +Projection      |  3 | cache[c.name] AS city                                   |            122 |    3 |       0 |                |                    0/0 |            |\n| |                +----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +Filter          |  4 | coalesce(access.active, true) = true AND i:Intersection |            122 |    3 |       6 |                |                    0/0 |            |\n| |                +----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +Expand(All)     |  5 | (c)-[access:HAS_ACCESS_POINT]->(i)                      |            163 |    3 |       6 |                |                    0/0 |            |\n| |                +----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +Filter          |  6 | cache[c.name] IN $names                                 |            163 |    3 |     500 |              0 |                    0/0 |            |\n| |                +----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n| +NodeByLabelScan |  7 | c:City                                                  |            500 |  500 |     501 |                |                    0/0 |            |\n+------------------+----+---------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+\n\nTotal database accesses: 1016, total allocated memory: 1880\n",
+            "runtime": "SLOTTED",
+            "runtime-impl": "SLOTTED",
+            "version": "5",
+            "DbHits": "0",
+            "Details": "city, osmId",
+            "planner-version": "2026.10.2",
+            "runtime-version": "2026.10.2",
+            "Id": "0",
+            "EstimatedRows": 122.12279248124999,
+            "planner": "COST",
+            "PageCacheMisses": "0",
+            "Rows": "3",
+            "PageCacheHits": "0"
+          },
+          "dbHits": 0,
+          "rows": 3,
+          "pageCacheMisses": 0,
+          "pageCacheHits": 0,
+          "pageCacheHitRatio": 0,
+          "time": 0,
+          "children": [
+            {
+              "operatorType": "Projection@routesnord-e8-local",
+              "identifiers": [
+                "city",
+                "i",
+                "c",
+                "osmId",
+                "access"
+              ],
+              "arguments": {
+                "Order": "city ASC",
+                "Details": "i.osmId AS osmId",
+                "Id": "1",
+                "PageCacheMisses": "0",
+                "EstimatedRows": 122.12279248124999,
+                "DbHits": "3",
+                "Rows": "3",
+                "PageCacheHits": "0"
+              },
+              "dbHits": 3,
+              "rows": 3,
+              "pageCacheMisses": 0,
+              "pageCacheHits": 0,
+              "pageCacheHitRatio": 0,
+              "time": 0,
+              "children": [
+                {
+                  "operatorType": "Sort@routesnord-e8-local",
+                  "identifiers": [
+                    "c",
+                    "access",
+                    "i",
+                    "city"
+                  ],
+                  "arguments": {
+                    "Order": "city ASC",
+                    "Details": "city ASC",
+                    "Memory": "1800",
+                    "Id": "2",
+                    "EstimatedRows": 122.12279248124999,
+                    "PageCacheMisses": "0",
+                    "DbHits": "0",
+                    "Rows": "3",
+                    "PageCacheHits": "0"
+                  },
+                  "dbHits": 0,
+                  "rows": 3,
+                  "pageCacheMisses": 0,
+                  "pageCacheHits": 0,
+                  "pageCacheHitRatio": 0,
+                  "time": 0,
+                  "children": [
+                    {
+                      "operatorType": "Projection@routesnord-e8-local",
+                      "identifiers": [
+                        "c",
+                        "access",
+                        "i",
+                        "city"
+                      ],
+                      "arguments": {
+                        "Details": "cache[c.name] AS city",
+                        "Id": "3",
+                        "PageCacheMisses": "0",
+                        "EstimatedRows": 122.12279248124999,
+                        "DbHits": "0",
+                        "Rows": "3",
+                        "PageCacheHits": "0"
+                      },
+                      "dbHits": 0,
+                      "rows": 3,
+                      "pageCacheMisses": 0,
+                      "pageCacheHits": 0,
+                      "pageCacheHitRatio": 0,
+                      "time": 0,
+                      "children": [
+                        {
+                          "operatorType": "Filter@routesnord-e8-local",
+                          "identifiers": [
+                            "c",
+                            "access",
+                            "i"
+                          ],
+                          "arguments": {
+                            "Details": "coalesce(access.active, true) = true AND i:Intersection",
+                            "Id": "4",
+                            "PageCacheMisses": "0",
+                            "EstimatedRows": 122.12279248124999,
+                            "DbHits": "6",
+                            "Rows": "3",
+                            "PageCacheHits": "0"
+                          },
+                          "dbHits": 6,
+                          "rows": 3,
+                          "pageCacheMisses": 0,
+                          "pageCacheHits": 0,
+                          "pageCacheHitRatio": 0,
+                          "time": 0,
+                          "children": [
+                            {
+                              "operatorType": "Expand(All)@routesnord-e8-local",
+                              "identifiers": [
+                                "c",
+                                "access",
+                                "i"
+                              ],
+                              "arguments": {
+                                "Details": "(c)-[access:HAS_ACCESS_POINT]->(i)",
+                                "Id": "5",
+                                "PageCacheMisses": "0",
+                                "EstimatedRows": 162.830389975,
+                                "DbHits": "6",
+                                "Rows": "3",
+                                "PageCacheHits": "0"
+                              },
+                              "dbHits": 6,
+                              "rows": 3,
+                              "pageCacheMisses": 0,
+                              "pageCacheHits": 0,
+                              "pageCacheHitRatio": 0,
+                              "time": 0,
+                              "children": [
+                                {
+                                  "operatorType": "Filter@routesnord-e8-local",
+                                  "identifiers": [
+                                    "c"
+                                  ],
+                                  "arguments": {
+                                    "Details": "cache[c.name] IN $names",
+                                    "Memory": "0",
+                                    "Id": "6",
+                                    "EstimatedRows": 162.830389975,
+                                    "PageCacheMisses": "0",
+                                    "DbHits": "500",
+                                    "Rows": "3",
+                                    "PageCacheHits": "0"
+                                  },
+                                  "dbHits": 500,
+                                  "rows": 3,
+                                  "pageCacheMisses": 0,
+                                  "pageCacheHits": 0,
+                                  "pageCacheHitRatio": 0,
+                                  "time": 0,
+                                  "children": [
+                                    {
+                                      "operatorType": "NodeByLabelScan@routesnord-e8-local",
+                                      "identifiers": [
+                                        "c"
+                                      ],
+                                      "arguments": {
+                                        "Details": "c:City",
+                                        "Id": "7",
+                                        "PageCacheMisses": "0",
+                                        "EstimatedRows": 500,
+                                        "DbHits": "501",
+                                        "Rows": "500",
+                                        "PageCacheHits": "0"
+                                      },
+                                      "dbHits": 501,
+                                      "rows": 500,
+                                      "pageCacheMisses": 0,
+                                      "pageCacheHits": 0,
+                                      "pageCacheHitRatio": 0,
+                                      "time": 0,
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "profileOperators": [
+          {
+            "operatorType": "ProduceResults@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Projection@routesnord-e8-local",
+            "dbHits": 3,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Sort@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Projection@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Filter@routesnord-e8-local",
+            "dbHits": 6,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Expand(All)@routesnord-e8-local",
+            "dbHits": 6,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Filter@routesnord-e8-local",
+            "dbHits": 500,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "NodeByLabelScan@routesnord-e8-local",
+            "dbHits": 501,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          }
+        ],
+        "result": {
+          "rowCount": 3,
+          "sha256": "4a107b5e40c901976f63b5609dd8aed2e6dce7d76d2e013b9bbb88c3f9af9c9c"
+        }
+      }
+    }
+  },
+  "after": {
+    "intersectionCoordinates": {
+      "title": "Coordonnées d'intersections par osmId",
+      "query": "MATCH (i:Intersection)\n      WHERE i.osmId IN $osmIds\n      RETURN i.osmId AS osmId, i.latitude AS latitude, i.longitude AS longitude\n      ORDER BY osmId",
+      "index": "routesnord_e8_intersection_osmid_idx",
+      "reason": "Reproduit la recherche IN utilisée par getIntersectionCoordinates; osmId est la clé d'accès aux intersections et a déjà une contrainte unique dans le schéma RoutesNord réel.",
+      "result": {
+        "rowCount": 500,
+        "sha256": "30ecc44a44b715fd049f25a92fbcd3d6c06ba6bd35a8bd1bd407c4345405c661"
+      },
+      "timing": {
+        "repetitions": 21,
+        "meanMs": 10.989286190476191,
+        "medianMs": 10.875805,
+        "samplesMs": [
+          7.894254,
+          7.799277,
+          11.095878,
+          15.017599,
+          11.1096,
+          10.927121,
+          10.875805,
+          16.510129,
+          11.043848,
+          12.116872,
+          10.167528,
+          9.27263,
+          7.983628,
+          8.704178,
+          7.959933,
+          8.450086,
+          15.364348,
+          16.933699,
+          10.882476,
+          10.242306,
+          10.423815
+        ]
+      },
+      "plans": {
+        "explain": {
+          "operatorType": "ProduceResults@routesnord-e8-local",
+          "identifiers": [
+            "i",
+            "osmId",
+            "latitude",
+            "longitude"
+          ],
+          "arguments": {
+            "Order": "osmId ASC",
+            "planner-impl": "IDP",
+            "Details": "osmId, latitude, longitude",
+            "planner-version": "2026.10.2",
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2026.10.2\n\n+------------------+----+-----------------------------------------------------------------------------------------+----------------+-------------+\n| Operator         | Id | Details                                                                                 | Estimated Rows | Ordered by  |\n+------------------+----+-----------------------------------------------------------------------------------------+----------------+-------------+\n| +ProduceResults  |  0 | osmId, latitude, longitude                                                              |            906 |             |\n| |                +----+-----------------------------------------------------------------------------------------+----------------+             |\n| +Projection      |  1 | cache[i.osmId] AS osmId, cache[i.latitude] AS latitude, cache[i.longitude] AS longitude |            906 | osmId ASC   |\n| |                +----+-----------------------------------------------------------------------------------------+----------------+-------------+\n| +CacheProperties |  2 | cache[i.latitude], cache[i.longitude]                                                   |            906 |             |\n| |                +----+-----------------------------------------------------------------------------------------+----------------+             |\n| +NodeIndexSeek   |  3 | RANGE INDEX i:Intersection(osmId) WHERE osmId IN $osmIds, cache[i.osmId]                |            906 | i.osmId ASC |\n+------------------+----+-----------------------------------------------------------------------------------------+----------------+-------------+\n\nTotal database accesses: ?\n",
+            "runtime-version": "2026.10.2",
+            "runtime": "SLOTTED",
+            "Id": "0",
+            "runtime-impl": "SLOTTED",
+            "EstimatedRows": 906.4281177845202,
+            "planner": "COST",
+            "version": "5"
+          },
+          "children": [
+            {
+              "operatorType": "Projection@routesnord-e8-local",
+              "identifiers": [
+                "i",
+                "osmId",
+                "latitude",
+                "longitude"
+              ],
+              "arguments": {
+                "Order": "osmId ASC",
+                "Details": "cache[i.osmId] AS osmId, cache[i.latitude] AS latitude, cache[i.longitude] AS longitude",
+                "Id": "1",
+                "EstimatedRows": 906.4281177845202
+              },
+              "children": [
+                {
+                  "operatorType": "CacheProperties@routesnord-e8-local",
+                  "identifiers": [
+                    "i"
+                  ],
+                  "arguments": {
+                    "Order": "i.osmId ASC",
+                    "Details": "cache[i.latitude], cache[i.longitude]",
+                    "Id": "2",
+                    "EstimatedRows": 906.4281177845202
+                  },
+                  "children": [
+                    {
+                      "operatorType": "NodeIndexSeek@routesnord-e8-local",
+                      "identifiers": [
+                        "i"
+                      ],
+                      "arguments": {
+                        "Order": "i.osmId ASC",
+                        "Details": "RANGE INDEX i:Intersection(osmId) WHERE osmId IN $osmIds, cache[i.osmId]",
+                        "Id": "3",
+                        "EstimatedRows": 906.4281177845202
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "profile": {
+          "operatorType": "ProduceResults@routesnord-e8-local",
+          "identifiers": [
+            "i",
+            "osmId",
+            "latitude",
+            "longitude"
+          ],
+          "arguments": {
+            "Order": "osmId ASC",
+            "GlobalMemory": "64",
+            "planner-impl": "IDP",
+            "Memory": "0",
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2026.10.2\n\n+------------------+----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------+-------------------------------------------+\n| Operator         | Id | Details                                                                                 | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by  | Indexes Used                              |\n+------------------+----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------+-------------------------------------------+\n| +ProduceResults  |  0 | osmId, latitude, longitude                                                              |            906 |  500 |       0 |              0 |                    0/0 |             |                                           |\n| |                +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+             +-------------------------------------------+\n| +Projection      |  1 | cache[i.osmId] AS osmId, cache[i.latitude] AS latitude, cache[i.longitude] AS longitude |            906 |  500 |       0 |                |                    0/0 | osmId ASC   |                                           |\n| |                +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------+-------------------------------------------+\n| +CacheProperties |  2 | cache[i.latitude], cache[i.longitude]                                                   |            906 |  500 |    1000 |                |                    0/0 |             |                                           |\n| |                +----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+             +-------------------------------------------+\n| +NodeIndexSeek   |  3 | RANGE INDEX i:Intersection(osmId) WHERE osmId IN $osmIds, cache[i.osmId]                |            906 |  500 |    1000 |                |                    0/0 | i.osmId ASC | routesnord_e8_intersection_osmid_idx: 500 |\n+------------------+----+-----------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+-------------+-------------------------------------------+\n\nTotal database accesses: 2000, total allocated memory: 64\n",
+            "runtime": "SLOTTED",
+            "runtime-impl": "SLOTTED",
+            "version": "5",
+            "DbHits": "0",
+            "Details": "osmId, latitude, longitude",
+            "planner-version": "2026.10.2",
+            "runtime-version": "2026.10.2",
+            "Id": "0",
+            "EstimatedRows": 906.4281177845202,
+            "planner": "COST",
+            "PageCacheMisses": "0",
+            "Rows": "500",
+            "PageCacheHits": "0"
+          },
+          "dbHits": 0,
+          "rows": 500,
+          "pageCacheMisses": 0,
+          "pageCacheHits": 0,
+          "pageCacheHitRatio": 0,
+          "time": 0,
+          "children": [
+            {
+              "operatorType": "Projection@routesnord-e8-local",
+              "identifiers": [
+                "i",
+                "osmId",
+                "latitude",
+                "longitude"
+              ],
+              "arguments": {
+                "Order": "osmId ASC",
+                "Details": "cache[i.osmId] AS osmId, cache[i.latitude] AS latitude, cache[i.longitude] AS longitude",
+                "Id": "1",
+                "PageCacheMisses": "0",
+                "EstimatedRows": 906.4281177845202,
+                "DbHits": "0",
+                "Rows": "500",
+                "PageCacheHits": "0"
+              },
+              "dbHits": 0,
+              "rows": 500,
+              "pageCacheMisses": 0,
+              "pageCacheHits": 0,
+              "pageCacheHitRatio": 0,
+              "time": 0,
+              "children": [
+                {
+                  "operatorType": "CacheProperties@routesnord-e8-local",
+                  "identifiers": [
+                    "i"
+                  ],
+                  "arguments": {
+                    "Order": "i.osmId ASC",
+                    "Details": "cache[i.latitude], cache[i.longitude]",
+                    "Id": "2",
+                    "PageCacheMisses": "0",
+                    "EstimatedRows": 906.4281177845202,
+                    "DbHits": "1000",
+                    "Rows": "500",
+                    "PageCacheHits": "0"
+                  },
+                  "dbHits": 1000,
+                  "rows": 500,
+                  "pageCacheMisses": 0,
+                  "pageCacheHits": 0,
+                  "pageCacheHitRatio": 0,
+                  "time": 0,
+                  "children": [
+                    {
+                      "operatorType": "NodeIndexSeek@routesnord-e8-local",
+                      "identifiers": [
+                        "i"
+                      ],
+                      "arguments": {
+                        "Order": "i.osmId ASC",
+                        "Details": "RANGE INDEX i:Intersection(osmId) WHERE osmId IN $osmIds, cache[i.osmId]",
+                        "Id": "3",
+                        "UsedIndexes": "routesnord_e8_intersection_osmid_idx: 500",
+                        "PageCacheMisses": "0",
+                        "EstimatedRows": 906.4281177845202,
+                        "DbHits": "1000",
+                        "Rows": "500",
+                        "PageCacheHits": "0"
+                      },
+                      "dbHits": 1000,
+                      "rows": 500,
+                      "pageCacheMisses": 0,
+                      "pageCacheHits": 0,
+                      "pageCacheHitRatio": 0,
+                      "time": 0,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "profileOperators": [
+          {
+            "operatorType": "ProduceResults@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Projection@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "CacheProperties@routesnord-e8-local",
+            "dbHits": 1000,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "NodeIndexSeek@routesnord-e8-local",
+            "dbHits": 1000,
+            "rows": 500,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          }
+        ],
+        "result": {
+          "rowCount": 500,
+          "sha256": "30ecc44a44b715fd049f25a92fbcd3d6c06ba6bd35a8bd1bd407c4345405c661"
+        }
+      }
+    },
+    "cityAccessPoints": {
+      "title": "Points d'accès des villes par nom",
+      "query": "MATCH (c:City)-[access:HAS_ACCESS_POINT]->(i:Intersection)\n      WHERE c.name IN $names AND coalesce(access.active, true) = true\n      RETURN c.name AS city, i.osmId AS osmId\n      ORDER BY city",
+      "index": "routesnord_e8_city_name_idx",
+      "reason": "Reproduit la recherche de villes par nom utilisée par assignCityAccessPoints; City.name n'a pas d'index dédié dans le schéma observé.",
+      "result": {
+        "rowCount": 3,
+        "sha256": "4a107b5e40c901976f63b5609dd8aed2e6dce7d76d2e013b9bbb88c3f9af9c9c"
+      },
+      "timing": {
+        "repetitions": 21,
+        "meanMs": 3.52698019047619,
+        "medianMs": 3.202516,
+        "samplesMs": [
+          3.391452,
+          3.389278,
+          3.243272,
+          3.468823,
+          2.771416,
+          2.765332,
+          3.202516,
+          10.484195,
+          3.610745,
+          3.566314,
+          3.346943,
+          3.355173,
+          2.741628,
+          3.023245,
+          2.926879,
+          3.051694,
+          4.48821,
+          3.102381,
+          2.579349,
+          2.73379,
+          2.823949
+        ]
+      },
+      "plans": {
+        "explain": {
+          "operatorType": "ProduceResults@routesnord-e8-local",
+          "identifiers": [
+            "city",
+            "i",
+            "c",
+            "osmId",
+            "access"
+          ],
+          "arguments": {
+            "Order": "city ASC",
+            "planner-impl": "IDP",
+            "Details": "city, osmId",
+            "planner-version": "2026.10.2",
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2026.10.2\n\n+-----------------+----+--------------------------------------------------------------+----------------+------------+\n| Operator        | Id | Details                                                      | Estimated Rows | Ordered by |\n+-----------------+----+--------------------------------------------------------------+----------------+------------+\n| +ProduceResults |  0 | city, osmId                                                  |              7 |            |\n| |               +----+--------------------------------------------------------------+----------------+            |\n| +Projection     |  1 | cache[c.name] AS city, i.osmId AS osmId                      |              7 | city ASC   |\n| |               +----+--------------------------------------------------------------+----------------+------------+\n| +Filter         |  2 | coalesce(access.active, true) = true AND i:Intersection      |              7 |            |\n| |               +----+--------------------------------------------------------------+----------------+            |\n| +Expand(All)    |  3 | (c)-[access:HAS_ACCESS_POINT]->(i)                           |             10 |            |\n| |               +----+--------------------------------------------------------------+----------------+            |\n| +NodeIndexSeek  |  4 | RANGE INDEX c:City(name) WHERE name IN $names, cache[c.name] |             10 | c.name ASC |\n+-----------------+----+--------------------------------------------------------------+----------------+------------+\n\nTotal database accesses: ?\n",
+            "runtime-version": "2026.10.2",
+            "runtime": "SLOTTED",
+            "Id": "0",
+            "runtime-impl": "SLOTTED",
+            "EstimatedRows": 7.432858743018967,
+            "planner": "COST",
+            "version": "5"
+          },
+          "children": [
+            {
+              "operatorType": "Projection@routesnord-e8-local",
+              "identifiers": [
+                "city",
+                "i",
+                "c",
+                "osmId",
+                "access"
+              ],
+              "arguments": {
+                "Order": "city ASC",
+                "Details": "cache[c.name] AS city, i.osmId AS osmId",
+                "Id": "1",
+                "EstimatedRows": 7.432858743018967
+              },
+              "children": [
+                {
+                  "operatorType": "Filter@routesnord-e8-local",
+                  "identifiers": [
+                    "c",
+                    "access",
+                    "i"
+                  ],
+                  "arguments": {
+                    "Order": "c.name ASC",
+                    "Details": "coalesce(access.active, true) = true AND i:Intersection",
+                    "Id": "2",
+                    "EstimatedRows": 7.432858743018967
+                  },
+                  "children": [
+                    {
+                      "operatorType": "Expand(All)@routesnord-e8-local",
+                      "identifiers": [
+                        "c",
+                        "access",
+                        "i"
+                      ],
+                      "arguments": {
+                        "Order": "c.name ASC",
+                        "Details": "(c)-[access:HAS_ACCESS_POINT]->(i)",
+                        "Id": "3",
+                        "EstimatedRows": 9.91047832402529
+                      },
+                      "children": [
+                        {
+                          "operatorType": "NodeIndexSeek@routesnord-e8-local",
+                          "identifiers": [
+                            "c"
+                          ],
+                          "arguments": {
+                            "Order": "c.name ASC",
+                            "Details": "RANGE INDEX c:City(name) WHERE name IN $names, cache[c.name]",
+                            "Id": "4",
+                            "EstimatedRows": 9.91047832402529
+                          },
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "profile": {
+          "operatorType": "ProduceResults@routesnord-e8-local",
+          "identifiers": [
+            "city",
+            "i",
+            "c",
+            "osmId",
+            "access"
+          ],
+          "arguments": {
+            "Order": "city ASC",
+            "GlobalMemory": "64",
+            "planner-impl": "IDP",
+            "Memory": "0",
+            "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 2026.10.2\n\n+-----------------+----+--------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+--------------------------------+\n| Operator        | Id | Details                                                      | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses | Ordered by | Indexes Used                   |\n+-----------------+----+--------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+--------------------------------+\n| +ProduceResults |  0 | city, osmId                                                  |              7 |    3 |       0 |              0 |                    0/0 |            |                                |\n| |               +----+--------------------------------------------------------------+----------------+------+---------+----------------+------------------------+            +--------------------------------+\n| +Projection     |  1 | cache[c.name] AS city, i.osmId AS osmId                      |              7 |    3 |       3 |                |                    0/0 | city ASC   |                                |\n| |               +----+--------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+--------------------------------+\n| +Filter         |  2 | coalesce(access.active, true) = true AND i:Intersection      |              7 |    3 |       6 |                |                    0/0 |            |                                |\n| |               +----+--------------------------------------------------------------+----------------+------+---------+----------------+------------------------+            +--------------------------------+\n| +Expand(All)    |  3 | (c)-[access:HAS_ACCESS_POINT]->(i)                           |             10 |    3 |       6 |                |                    0/0 |            |                                |\n| |               +----+--------------------------------------------------------------+----------------+------+---------+----------------+------------------------+            +--------------------------------+\n| +NodeIndexSeek  |  4 | RANGE INDEX c:City(name) WHERE name IN $names, cache[c.name] |             10 |    3 |       6 |                |                    0/0 | c.name ASC | routesnord_e8_city_name_idx: 3 |\n+-----------------+----+--------------------------------------------------------------+----------------+------+---------+----------------+------------------------+------------+--------------------------------+\n\nTotal database accesses: 21, total allocated memory: 64\n",
+            "runtime": "SLOTTED",
+            "runtime-impl": "SLOTTED",
+            "version": "5",
+            "DbHits": "0",
+            "Details": "city, osmId",
+            "planner-version": "2026.10.2",
+            "runtime-version": "2026.10.2",
+            "Id": "0",
+            "EstimatedRows": 7.432858743018967,
+            "planner": "COST",
+            "PageCacheMisses": "0",
+            "Rows": "3",
+            "PageCacheHits": "0"
+          },
+          "dbHits": 0,
+          "rows": 3,
+          "pageCacheMisses": 0,
+          "pageCacheHits": 0,
+          "pageCacheHitRatio": 0,
+          "time": 0,
+          "children": [
+            {
+              "operatorType": "Projection@routesnord-e8-local",
+              "identifiers": [
+                "city",
+                "i",
+                "c",
+                "osmId",
+                "access"
+              ],
+              "arguments": {
+                "Order": "city ASC",
+                "Details": "cache[c.name] AS city, i.osmId AS osmId",
+                "Id": "1",
+                "PageCacheMisses": "0",
+                "EstimatedRows": 7.432858743018967,
+                "DbHits": "3",
+                "Rows": "3",
+                "PageCacheHits": "0"
+              },
+              "dbHits": 3,
+              "rows": 3,
+              "pageCacheMisses": 0,
+              "pageCacheHits": 0,
+              "pageCacheHitRatio": 0,
+              "time": 0,
+              "children": [
+                {
+                  "operatorType": "Filter@routesnord-e8-local",
+                  "identifiers": [
+                    "c",
+                    "access",
+                    "i"
+                  ],
+                  "arguments": {
+                    "Order": "c.name ASC",
+                    "Details": "coalesce(access.active, true) = true AND i:Intersection",
+                    "Id": "2",
+                    "PageCacheMisses": "0",
+                    "EstimatedRows": 7.432858743018967,
+                    "DbHits": "6",
+                    "Rows": "3",
+                    "PageCacheHits": "0"
+                  },
+                  "dbHits": 6,
+                  "rows": 3,
+                  "pageCacheMisses": 0,
+                  "pageCacheHits": 0,
+                  "pageCacheHitRatio": 0,
+                  "time": 0,
+                  "children": [
+                    {
+                      "operatorType": "Expand(All)@routesnord-e8-local",
+                      "identifiers": [
+                        "c",
+                        "access",
+                        "i"
+                      ],
+                      "arguments": {
+                        "Order": "c.name ASC",
+                        "Details": "(c)-[access:HAS_ACCESS_POINT]->(i)",
+                        "Id": "3",
+                        "PageCacheMisses": "0",
+                        "EstimatedRows": 9.91047832402529,
+                        "DbHits": "6",
+                        "Rows": "3",
+                        "PageCacheHits": "0"
+                      },
+                      "dbHits": 6,
+                      "rows": 3,
+                      "pageCacheMisses": 0,
+                      "pageCacheHits": 0,
+                      "pageCacheHitRatio": 0,
+                      "time": 0,
+                      "children": [
+                        {
+                          "operatorType": "NodeIndexSeek@routesnord-e8-local",
+                          "identifiers": [
+                            "c"
+                          ],
+                          "arguments": {
+                            "Order": "c.name ASC",
+                            "Details": "RANGE INDEX c:City(name) WHERE name IN $names, cache[c.name]",
+                            "Id": "4",
+                            "UsedIndexes": "routesnord_e8_city_name_idx: 3",
+                            "PageCacheMisses": "0",
+                            "EstimatedRows": 9.91047832402529,
+                            "DbHits": "6",
+                            "Rows": "3",
+                            "PageCacheHits": "0"
+                          },
+                          "dbHits": 6,
+                          "rows": 3,
+                          "pageCacheMisses": 0,
+                          "pageCacheHits": 0,
+                          "pageCacheHitRatio": 0,
+                          "time": 0,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "profileOperators": [
+          {
+            "operatorType": "ProduceResults@routesnord-e8-local",
+            "dbHits": 0,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Projection@routesnord-e8-local",
+            "dbHits": 3,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Filter@routesnord-e8-local",
+            "dbHits": 6,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "Expand(All)@routesnord-e8-local",
+            "dbHits": 6,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          },
+          {
+            "operatorType": "NodeIndexSeek@routesnord-e8-local",
+            "dbHits": 6,
+            "rows": 3,
+            "pageCacheHits": 0,
+            "pageCacheMisses": 0
+          }
+        ],
+        "result": {
+          "rowCount": 3,
+          "sha256": "4a107b5e40c901976f63b5609dd8aed2e6dce7d76d2e013b9bbb88c3f9af9c9c"
+        }
+      }
+    }
+  },
+  "cleanup": {
+    "fixtureNodesDeleted": true,
+    "createdIndexesDropped": [
+      "routesnord_e8_intersection_osmid_idx",
+      "routesnord_e8_city_name_idx"
+    ]
+  },
+  "limitations": [
+    "Measurements use a temporary E7 graph and an isolated Neo4j instance; they are not a production-network benchmark.",
+    "Before/after share the same Neo4j process and page cache; warmups and query order are fixed, so cache warming can bias the after phase.",
+    "Index population time is reported separately and excluded from query latency.",
+    "The City.name access-path query uses exact matching; production route lookup currently applies toLower(c.name), so that query shape will not necessarily use a plain City.name index.",
+    "Intersection.osmId already has a uniqueness constraint/index in the observed RoutesNord schema; the isolated baseline intentionally omits it to measure the index effect without altering production."
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "formatVersion": 1,
+  "experiment": "RoutesNord E4 CAP/PACELC isolated Redis Sentinel fault injection",
+  "runId": "8c8010e5-948b-4522-bd4c-58739a5ab979",
+  "completedAt": "2026-12-03T08:11:40.194Z",
+  "environment": {
+    "redisVersion": "7.0.15",
+    "sentinelPorts": [
+      26379,
+      26380,
+      26381
+    ],
+    "sentinelQuorum": 2,
+    "primaryFailedPort": 16379,
+    "replicaPromotedPort": 16380,
+    "concurrentWorkers": 4,
+    "baselineDurationMs": 1526,
+    "afterDurationMs": 1500,
+    "acknowledgedControlWriteReplicas": 1
+  },
+  "phases": {
+    "before": {
+      "reads": {
+        "total": 14148,
+        "successes": 14148,
+        "errors": 0,
+        "meanMs": 0.31704721423522764,
+        "p50Ms": 0.146587,
+        "p95Ms": 0.267425,
+        "maxMs": 401.869891
+      },
+      "writes": {
+        "total": 14148,
+        "successes": 14148,
+        "errors": 0,
+        "meanMs": 0.21553865125812857,
+        "p50Ms": 0.17175,
+        "p95Ms": 0.324224,
+        "maxMs": 29.494552
+      }
+    },
+    "during": {
+      "reads": {
+        "total": 4,
+        "successes": 4,
+        "errors": 0,
+        "meanMs": 0.31539625000000004,
+        "p50Ms": 0.315062,
+        "p95Ms": 0.317635,
+        "maxMs": 0.317635
+      },
+      "writes": {
+        "total": 4,
+        "successes": 4,
+        "errors": 0,
+        "meanMs": 4110.526108499999,
+        "p50Ms": 4110.52293,
+        "p95Ms": 4110.53315,
+        "maxMs": 4110.53315
+      }
+    },
+    "after": {
+      "reads": {
+        "total": 17432,
+        "successes": 17432,
+        "errors": 0,
+        "meanMs": 0.15241019624827906,
+        "p50Ms": 0.123747,
+        "p95Ms": 0.213886,
+        "maxMs": 40.715775
+      },
+      "writes": {
+        "total": 17432,
+        "successes": 17432,
+        "errors": 0,
+        "meanMs": 0.19086003797613565,
+        "p50Ms": 0.136643,
+        "p95Ms": 0.234528,
+        "maxMs": 55.643154
+      }
+    }
+  },
+  "fault": {
+    "realProcessStopped": true,
+    "originalPrimaryUnavailable": true,
+    "promotedMaster": {
+      "host": "127.0.0.1",
+      "port": 16380
+    },
+    "detectionAndPromotionMs": 3375,
+    "successfulRecoveryWriteMs": 77,
+    "readMismatches": 0,
+    "totalAcknowledgedConcurrentWrites": 31584,
+    "preservedAcknowledgedWrites": 31584,
+    "missingAcknowledgedWrites": 0,
+    "reconciliationReadErrors": 0
+  },
+  "consistency": {
+    "stableControlWriteSurvived": true,
+    "postRecoveryWriteSurvived": true,
+    "asynchronousReplicaDataLossPossible": true,
+    "interpretation": "Writes acknowledged to the old primary but not replicated before promotion may be absent from the promoted replica; no zero-loss guarantee is implied."
+  },
+  "analysis": {
+    "cap": "During primary unavailability this Sentinel setup favors availability by promoting a replica after quorum failure detection. The promotion is not a linearizable consensus decision and asynchronous replication may lose acknowledged-but-unreplicated writes; this experiment does not establish a general CAP class for the whole RoutesNord application.",
+    "pacelc": "In normal operation the client writes and reads through the primary, paying network/Redis latency without waiting for replication on each cache write. WAIT was used only for the explicit control value, adding a measured replication acknowledgement; during the failover period availability required several seconds for Sentinel detection/promotion and client rediscovery.",
+    "limits": "One local host and one replica; three Sentinel processes share one host and failure domain. No network partition was injected; the primary process was stopped. Cache data is disposable and this experiment does not alter production."
+  }
+}

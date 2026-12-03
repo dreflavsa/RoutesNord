@@ -8,12 +8,16 @@ class RouteMapWidget extends StatefulWidget {
   final List<dynamic>? coordinates;
   final String departureName;
   final String destinationName;
+  final double? height;
+  final bool expand;
 
   const RouteMapWidget({
     super.key,
     this.coordinates,
     this.departureName = 'Départ',
     this.destinationName = 'Arrivée',
+    this.height,
+    this.expand = false,
   });
 
   @override
@@ -74,9 +78,7 @@ class _RouteMapWidgetState extends State<RouteMapWidget> {
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(7),
-            boxShadow: const [
-              BoxShadow(color: Colors.black26, blurRadius: 4),
-            ],
+            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
           ),
           child: Text(
             name,
@@ -135,7 +137,9 @@ class _RouteMapWidgetState extends State<RouteMapWidget> {
       borderRadius: BorderRadius.circular(18),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final mapHeight = constraints.maxWidth < 500 ? 320.0 : 440.0;
+          final mapHeight = widget.expand
+              ? constraints.maxHeight
+              : widget.height ?? (constraints.maxWidth < 500 ? 320.0 : 440.0);
 
           return SizedBox(
             height: mapHeight,

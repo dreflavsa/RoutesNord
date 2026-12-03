@@ -25,13 +25,11 @@ class _CityListState extends State<CityList> {
       future: citiesFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+          return const Center(child: CircularProgressIndicator());
         }
 
         if (snapshot.hasError) {
-          return const Text('Impossible de charger les villes.');
+          return Text('Impossible de charger les villes : ${snapshot.error}');
         }
 
         final cities = snapshot.data ?? [];
